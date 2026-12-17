@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Devices — SicherungX{% endblock %}
+{% block heading %}Monitored Devices{% endblock %}
+{% block content %}
+<div id="grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+const isAdmin = {{ 'true' if user.role=='admin' else 'false' }};
+
+async function toggle(id, action){
+  const msg = action==='block'
+    ? 'Mark this device as blocked? The agent will be told to stop monitoring and show a notice to the user.'
+    : 'Remove the block on this device?';
+  if(!confirm(msg)) return;
+  await fetch(`/api/devices/${encodeURIComponent(id)}/${action}`, {method:'POST'});
+  load();
+}
+
+async function load(){
+  try{
+    const rows = await (await fetch('/api/devices')).json();
+    const g = document.getElementById('grid');
+    if(rows.error){ g.innerHTML='<p class="text-slate-500">Admin access required.</p>'; return; }
+    if(!rows.length){ g.innerHTML='<p class="text-slate-500">No devices registered yet. Run the agent to bind one.</p>'; return; }
+    g.innerHTML = rows.map(d => `
+      <div class="panel rounded-xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div class="font-semibold text-sky-400 truncate"><i class="fa-solid fa-laptop mr-2"></i>${esc(d.device_name)}</div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full ${d.status==='active'?'bg-emerald-500/20 text-emerald-400':'bg-slate-700 text-slate-400'}">${d.status==='active'?'Active':'Offline'}</span>
+        </div>
+        <div class="text-xs text-slate-400 space-y-1">
+          <div><span class="text-slate-500">Owner:</span> ${esc(d.owner)}</div>
+          <div><span class="text-slate-500">OS:</span> ${esc(d.os_info)}</div>
+          <div><span class="text-slate-500">IP:</span> <span class="font-mono">${esc(d.ip_address)}</span></div>
+          <div><span class="text-slate-500">System user:</span> ${esc(d.system_username)}</div>
+          <div><span class="text-slate-500">Last seen:</span> ${localTime(d.last_seen)}</div>
+        </div>
+        ${d.is_blocked ? '<div class="mt-3 text-[11px] text-red-400"><i class="fa-solid fa-ban mr-1"></i>Blocked</div>' : ''}
+        ${isAdmin ? (d.is_blocked
+            ? `<button onclick="toggle('${esc(d.device_id)}','unblock')" class="mt-3 w-full text-xs bg-slate-700 hover:bg-slate-600 rounded py-1.5">Unblock device</button>`
+            : `<button onclick="toggle('${esc(d.device_id)}','block')" class="mt-3 w-full text-xs bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 rounded py-1.5">Block device</button>`) : ''}
+      </div>`).join('');
+  }catch(e){}
+}
+load();
+setInterval(load, 5000);
+</script>
+{% endblock %}

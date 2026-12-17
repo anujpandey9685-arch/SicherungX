@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SicherungX{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    body { background:#0f172a; color:#e2e8f0; font-family: system-ui, sans-serif; }
+    .panel { background:#1e293b; border:1px solid #334155; }
+    .link.active { color:#38bdf8; background:#0f172a; }
+  </style>
+</head>
+<body class="min-h-screen">
+{% block body %}
+<div class="flex min-h-screen">
+  <aside class="w-60 panel border-r flex flex-col shrink-0">
+    <div class="px-6 py-5 flex items-center gap-2 border-b border-slate-700">
+      <i class="fa-solid fa-shield-halved text-sky-400 text-xl"></i>
+      <span class="font-bold text-lg">SicherungX</span>
+    </div>
+    <nav class="flex-1 py-4 text-sm">
+      <a href="/" class="link flex items-center gap-3 px-6 py-3 text-slate-400 hover:text-white {% if request.path=='/' %}active{% endif %}"><i class="fa-solid fa-gauge-high w-4"></i> Dashboard</a>
+      <a href="/alerts" class="link flex items-center gap-3 px-6 py-3 text-slate-400 hover:text-white {% if request.path=='/alerts' %}active{% endif %}"><i class="fa-solid fa-triangle-exclamation w-4"></i> Alerts <span id="alertBadge" class="ml-auto hidden text-[10px] bg-red-500 text-white rounded-full px-2 py-0.5"></span></a>
+      <a href="/devices" class="link flex items-center gap-3 px-6 py-3 text-slate-400 hover:text-white {% if request.path=='/devices' %}active{% endif %}"><i class="fa-solid fa-laptop w-4"></i> Devices</a>
+      {% if user and user.role=='admin' %}
+      <a href="/audit" class="link flex items-center gap-3 px-6 py-3 text-slate-400 hover:text-white {% if request.path=='/audit' %}active{% endif %}"><i class="fa-solid fa-scroll w-4"></i> Audit Log</a>
+      {% endif %}
+    </nav>
+    <div class="px-6 py-4 border-t border-slate-700 text-xs">
+      <div class="text-slate-400">Signed in as</div>
+      <div class="font-semibold">{{ user.full_name or user.username }}</div>
+      <div class="text-sky-400 uppercase text-[10px]">{{ user.role }}</div>
+      <a href="/logout" class="inline-block mt-2 text-red-400 hover:text-red-300"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+    </div>
+  </aside>
+  <main class="flex-1 p-8 overflow-auto">
+    <h1 class="text-2xl font-bold mb-6">{% block heading %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+
+<script>
+  // Escape untrusted values before inserting them into the page.
+  function esc(v) {
+    if (v === null || v === undefined) return '';
+    return String(v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  // UTC timestamp -> local string.
+  function localTime(ts) {
+    if (!ts) return '—';
+    const d = new Date(ts);
+    return isNaN(d) ? esc(ts) : d.toLocaleString();
+  }
+  function riskColor(r) {
+    if (r >= 70) return 'text-red-400';
+    if (r >= 40) return 'text-amber-400';
+    return 'text-emerald-400';
+  }
+  async function refreshAlertBadge() {
+    try {
+      const r = await fetch('/api/alerts/unread-count');
+      if (!r.ok) return;
+      const { count } = await r.json();
+      const b = document.getElementById('alertBadge');
+      if (b) { b.textContent = count; b.classList.toggle('hidden', !count); }
+    } catch (e) {}
+  }
+  refreshAlertBadge();
+  setInterval(refreshAlertBadge, 5000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

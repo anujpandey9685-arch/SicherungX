@@ -1,0 +1,24 @@
+# Render.com blueprint. Connect this repo on Render and it deploys automatically.
+# Free tier note: the disk is ephemeral, so the SQLite DB resets on each
+# redeploy/restart and a fresh admin password is generated. For a stable DB,
+# add a paid Render Disk mounted at ./database or move to PostgreSQL.
+services:
+  - type: web
+    name: sicherungx
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt && python ai_model/dataset_gen.py && python ai_model/train.py"
+    startCommand: "python backend/app.py"
+    envVars:
+      - key: HOST_IP
+        value: 0.0.0.0
+      - key: SECRET_KEY
+        generateValue: true      # Render generates a strong random value
+      - key: AGENT_API_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false               # set this yourself in the Render dashboard
+      - key: TZ_OFFSET_HOURS
+        value: "5.5"
+      - key: RISK_THRESHOLD
+        value: "70"

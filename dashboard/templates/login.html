@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SicherungX — Sign in</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>body{background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif;}</style>
+</head>
+<body class="min-h-screen flex items-center justify-center">
+  <div class="w-full max-w-sm bg-slate-800 border border-slate-700 rounded-2xl p-8 shadow-xl">
+    <div class="text-center mb-6">
+      <i class="fa-solid fa-shield-halved text-sky-400 text-3xl"></i>
+      <h1 class="text-xl font-bold mt-2">SicherungX</h1>
+      <p class="text-xs text-slate-400">Data Leak Prevention Console</p>
+    </div>
+    {% if error %}
+    <div class="mb-4 text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded px-3 py-2">{{ error }}</div>
+    {% endif %}
+    <form method="POST" class="space-y-4">
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Username or email</label>
+        <input name="username" required autofocus class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm focus:border-sky-500 outline-none">
+      </div>
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">Password</label>
+        <input name="password" type="password" required class="w-full bg-slate-900 border border-slate-700 rounded px-3 py-2 text-sm focus:border-sky-500 outline-none">
+      </div>
+      <button class="w-full bg-sky-500 hover:bg-sky-400 text-white font-semibold rounded py-2 text-sm transition">Sign in</button>
+    </form>
+  </div>
+</body>
+</html>

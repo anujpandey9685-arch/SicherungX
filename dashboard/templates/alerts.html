@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Alerts — SicherungX{% endblock %}
+{% block heading %}Threat Alerts{% endblock %}
+{% block content %}
+<div class="panel rounded-xl overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-900/60 text-slate-400 text-left text-xs">
+      <tr><th class="px-5 py-3">Time</th><th class="px-5 py-3">User</th><th class="px-5 py-3">Activity</th><th class="px-5 py-3">Risk</th><th class="px-5 py-3">Status</th><th class="px-5 py-3"></th></tr>
+    </thead>
+    <tbody id="rows" class="divide-y divide-slate-700/60"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function ack(id){
+  await fetch(`/api/alerts/${id}/ack`, {method:'POST'});
+  load(); refreshAlertBadge();
+}
+async function load(){
+  try{
+    const rows = await (await fetch('/api/alerts')).json();
+    const tb = document.getElementById('rows');
+    if(rows.error){ tb.innerHTML='<tr><td colspan="6" class="px-5 py-8 text-center text-slate-500">Admin access required.</td></tr>'; return; }
+    if(!rows.length){ tb.innerHTML='<tr><td colspan="6" class="px-5 py-8 text-center text-slate-500">No alerts. System is clear.</td></tr>'; return; }
+    tb.innerHTML = rows.map(a => `
+      <tr class="${a.alert_status==='Triggered'?'bg-red-500/5':''}">
+        <td class="px-5 py-3 text-slate-400 font-mono text-xs">${localTime(a.timestamp)}</td>
+        <td class="px-5 py-3 font-semibold">${esc(a.username)}</td>
+        <td class="px-5 py-3 text-sky-300">${esc(a.activity_type)}</td>
+        <td class="px-5 py-3 font-mono ${riskColor(a.risk_score)}">${esc(a.risk_score)}/100</td>
+        <td class="px-5 py-3"><span class="text-[10px] uppercase px-2 py-0.5 rounded-full ${a.alert_status==='Triggered'?'bg-red-500/20 text-red-400':'bg-slate-700 text-slate-300'}">${esc(a.alert_status)}</span></td>
+        <td class="px-5 py-3">${a.alert_status==='Triggered'?`<button onclick="ack(${a.id})" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded">Acknowledge</button>`:''}</td>
+      </tr>`).join('');
+  }catch(e){}
+}
+load();
+setInterval(load, 5000);
+</script>
+{% endblock %}

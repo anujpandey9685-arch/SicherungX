@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SicherungX{% endblock %}
+{% block heading %}Live Dashboard{% endblock %}
+{% block content %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  <div class="panel rounded-xl p-5"><div class="text-xs text-slate-400">Active devices</div><div id="s-active" class="text-3xl font-bold text-emerald-400 mt-1">—</div></div>
+  <div class="panel rounded-xl p-5"><div class="text-xs text-slate-400">Total events</div><div id="s-logs" class="text-3xl font-bold mt-1">—</div></div>
+  <div class="panel rounded-xl p-5"><div class="text-xs text-slate-400">Total alerts</div><div id="s-alerts" class="text-3xl font-bold text-red-400 mt-1">—</div></div>
+  <div class="panel rounded-xl p-5"><div class="text-xs text-slate-400">High-risk events</div><div id="s-high" class="text-3xl font-bold text-amber-400 mt-1">—</div></div>
+</div>
+
+<div class="panel rounded-xl">
+  <div class="px-5 py-3 border-b border-slate-700 flex items-center justify-between">
+    <h2 class="font-semibold"><i class="fa-solid fa-wave-square text-sky-400 mr-2"></i>Live activity feed</h2>
+    <span class="text-xs text-slate-500">auto-refresh 3s</span>
+  </div>
+  <ul id="feed" class="divide-y divide-slate-700/60 max-h-[60vh] overflow-auto text-sm"></ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function icon(t){ t=t||''; if(t.includes('USB'))return 'fa-usb'; if(t.includes('FILE'))return 'fa-file-lines'; if(t.includes('NETWORK'))return 'fa-network-wired'; return 'fa-circle-info'; }
+
+async function load(){
+  try{
+    const s = await (await fetch('/api/stats')).json();
+    if(s.error) return;
+    document.getElementById('s-active').textContent = s.active_devices;
+    document.getElementById('s-logs').textContent   = s.total_logs;
+    document.getElementById('s-alerts').textContent = s.total_alerts;
+    document.getElementById('s-high').textContent   = s.risk_distribution.high;
+
+    const logs = await (await fetch('/api/logs')).json();
+    const feed = document.getElementById('feed');
+    if(!logs.length){ feed.innerHTML = '<li class="p-6 text-center text-slate-500">No activity yet.</li>'; return; }
+    feed.innerHTML = logs.map(l => `
+      <li class="flex items-center gap-4 px-5 py-3 ${l.is_anomaly ? 'bg-red-500/5' : ''}">
+        <div class="w-9 h-9 rounded-full bg-slate-900 flex items-center justify-center shrink-0 ${l.is_anomaly ? 'text-red-400' : 'text-slate-400'}">
+          <i class="fa-solid ${icon(l.activity_type)}"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold">${esc(l.username)}</span>
+            <span class="text-[11px] text-sky-300">${esc(l.activity_type)}</span>
+            <span class="ml-auto text-xs font-mono ${riskColor(l.risk_score)}">risk ${esc(l.risk_score)}</span>
+          </div>
+          <div class="text-xs text-slate-400 truncate">${esc(l.details)}</div>
+        </div>
+        <div class="text-[10px] text-slate-500 font-mono whitespace-nowrap">${localTime(l.timestamp)}</div>
+      </li>`).join('');
+  }catch(e){}
+}
+load();
+setInterval(load, 3000);
+</script>
+{% endblock %}
